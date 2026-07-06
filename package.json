@@ -1,0 +1,22 @@
+{
+  "name": "agent-watch-pet",
+  "version": "0.1.0",
+  "description": "A blue-ball desktop pet that reacts to local coding agents.",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "simulate": "node scripts/simulate.js"
+  },
+  "license": "MIT",
+  "author": "tunshusama",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tunshusama/agent-watch-pet.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "^41.0.2"
+  }
+}
