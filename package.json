@@ -5,7 +5,8 @@
   "main": "src/main/index.js",
   "scripts": {
     "start": "electron .",
-    "simulate": "node scripts/simulate.js"
+    "simulate": "node scripts/simulate.js",
+    "test": "node scripts/test-detect.js"
   },
   "license": "MIT",
   "author": "tunshusama",

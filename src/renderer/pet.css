@@ -286,3 +286,136 @@ body {
   50% { transform: translateY(0) rotate(0deg) scale(1.04, 0.96); }
   75% { transform: translateY(-16px) rotate(6deg) scale(0.98, 1.04); }
 }
+
+/* ---- waiting: agent blocked on approval, urgently wave at the user ---- */
+
+.state-waiting #ball {
+  opacity: 1;
+  box-shadow:
+    0 6px 18px rgba(224, 130, 22, 0.35),
+    0 0 34px rgba(255, 158, 40, 0.95);
+}
+
+.state-waiting #bounce {
+  animation: waiting-wobble 0.7s ease-in-out infinite;
+}
+
+.state-waiting .eye {
+  height: 22px;
+  width: 15px;
+}
+
+.state-waiting #badge {
+  display: flex;
+  background: #ff9500;
+  animation: badge-blink 1s step-end infinite;
+}
+
+@keyframes waiting-wobble {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes badge-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* ================= Expression pack: pixel ================= */
+/* Square features, hard-stop color bands, and steps() timing for a retro
+   game feel. State rules are re-declared with the pack scope because the
+   pack selector outweighs the plain state selectors. */
+
+body.pack-pixel #ball {
+  background: #2f7dff;
+}
+
+/* Hard-edged top light / bottom shade bands, kept off #ball's own
+   box-shadow so the state glow rules still apply. */
+body.pack-pixel #ball::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 12px 16px 0 rgba(255, 255, 255, 0.2),
+    inset -12px -18px 0 rgba(13, 56, 170, 0.5);
+  pointer-events: none;
+}
+
+body.pack-pixel .highlight {
+  top: 20px;
+  left: 30px;
+  width: 22px;
+  height: 10px;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.75);
+  filter: none;
+  transform: none;
+}
+
+body.pack-pixel .eye {
+  width: 13px;
+  height: 18px;
+  border-radius: 0;
+}
+
+body.pack-pixel .mouth {
+  width: 14px;
+  height: 4px;
+  border: none;
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+body.pack-pixel #badge {
+  border-radius: 0;
+  font-family: "Courier New", monospace;
+}
+
+body.pack-pixel #zzz span {
+  font-family: "Courier New", monospace;
+}
+
+body.pack-pixel #orbit {
+  animation-timing-function: steps(8, end);
+}
+
+body.pack-pixel #orbit .dot {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+body.pack-pixel.state-rest #ball {
+  animation-timing-function: steps(2, end);
+}
+
+body.pack-pixel.state-rest .eye {
+  height: 4px;
+  transform: translateY(9px);
+  border-radius: 0;
+}
+
+body.pack-pixel.state-working #bounce,
+body.pack-pixel.state-swarm #bounce {
+  animation-timing-function: steps(3, end);
+}
+
+body.pack-pixel.state-waiting #bounce {
+  animation-timing-function: steps(2, end);
+}
+
+body.pack-pixel.state-waiting .eye {
+  width: 16px;
+  height: 20px;
+}
+
+body.pack-pixel.state-done #bounce {
+  animation-timing-function: steps(3, end);
+}
+
+body.pack-pixel.state-done .eye {
+  height: 7px;
+  transform: translateY(6px);
+  border-radius: 0;
+}

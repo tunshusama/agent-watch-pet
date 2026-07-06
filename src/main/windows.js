@@ -7,6 +7,10 @@ const PET_WINDOW_SIZE = { width: 170, height: 190 };
 const PANEL_WINDOW_SIZE = { width: 380, height: 460 };
 const PET_MARGIN = { right: 36, bottom: 12 };
 
+// Expression packs live in pet.css as body.pack-<name> scopes; one is picked
+// at random on every launch.
+const EXPRESSION_PACKS = ['classic', 'pixel'];
+
 let petWindow = null;
 let panelWindow = null;
 
@@ -40,7 +44,12 @@ function createPetWindow() {
 
   petWindow.setAlwaysOnTop(true, 'screen-saver');
   petWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  petWindow.loadFile(path.join(__dirname, '..', 'renderer', 'pet.html'));
+
+  const pack = EXPRESSION_PACKS[Math.floor(Math.random() * EXPRESSION_PACKS.length)];
+  console.log(`[agent-watch-pet] expression pack: ${pack}`);
+  petWindow.loadFile(path.join(__dirname, '..', 'renderer', 'pet.html'), {
+    query: { pack }
+  });
 
   petWindow.on('closed', () => {
     petWindow = null;

@@ -6,6 +6,8 @@ const {
   getProcessTask,
   getAgentDisplayName
 } = require('./processes');
+const { pruneKimiCaches } = require('./kimi');
+const { pruneClaudeCaches } = require('./claude');
 const { getCodexRecentTasks, CODEX_ACTIVITY_WINDOW_SECONDS } = require('./codex');
 const { readExternalAgentState, getAgentStateFilePath } = require('./external');
 const { debugLog } = require('./text');
@@ -14,6 +16,9 @@ const AGENT_COMPLETION_VISIBLE_MS = 12000;
 
 let previousAgentStatus = null;
 let lastAgentCompletion = null;
+let previousAgentCounts = new Map();
+let previousAgentNames = new Map();
+let recentCompletions = [];
 
 function mergeAgentRecord(agentMap, record) {
   if (!record?.key) {
@@ -24,6 +29,7 @@ function mergeAgentRecord(agentMap, record) {
     key: record.key,
     name: record.name || getAgentDisplayName(record.key),
     activeTasks: 0,
+    waitingTasks: 0,
     pids: [],
     tasks: [],
     idleTasks: [],
@@ -38,6 +44,7 @@ function mergeAgentRecord(agentMap, record) {
       existing.tasks = record.tasks;
     }
   }
+  existing.waitingTasks = Math.max(existing.waitingTasks, Number(record.waitingTasks || 0));
   existing.pids = Array.from(new Set([
     ...existing.pids,
     ...(record.pids || [])
@@ -79,6 +86,7 @@ async function sampleAgentStatus() {
         ...agentProcess,
         activityReason: activityState.reason,
         isWorking: activityState.isWorking,
+        isWaiting: activityState.isWaiting,
         session: activityState.session
       };
     });
@@ -89,12 +97,18 @@ async function sampleAgentStatus() {
       key: agentKey,
       name: getAgentDisplayName(agentKey),
       activeTasks: workingProcesses.length,
+      waitingTasks: workingProcesses.filter((agentProcess) => agentProcess.isWaiting).length,
       pids: processes.map((agentProcess) => agentProcess.pid),
       tasks: workingProcesses.map((agentProcess) => getProcessTask(agentProcess, 'working')),
       idleTasks: idleProcesses.map((agentProcess) => getProcessTask(agentProcess, 'idle')),
       sources: ['process']
     });
   });
+
+  // Drop session caches belonging to processes that no longer exist.
+  const activeCwds = processAgents.map((agentProcess) => agentProcess.cwd).filter(Boolean);
+  pruneKimiCaches(activeCwds);
+  pruneClaudeCaches(activeCwds);
 
   const codexRecentTasks = getCodexRecentTasks(sampledAt);
   const codexRecord = agentMap.get('codex');
@@ -115,6 +129,7 @@ async function sampleAgentStatus() {
     .map((agent) => ({
       ...agent,
       activeTasks: Math.max(0, Math.round(agent.activeTasks)),
+      waitingTasks: Math.max(0, Math.round(agent.waitingTasks || 0)),
       tasks: Array.isArray(agent.tasks) && agent.tasks.length > 0
         ? agent.tasks.slice(0, Math.max(0, Math.round(agent.activeTasks)))
         : [],
@@ -123,7 +138,27 @@ async function sampleAgentStatus() {
     .filter((agent) => agent.activeTasks > 0 || agent.idleTasks.length > 0)
     .sort((left, right) => left.name.localeCompare(right.name));
   const taskCount = agents.reduce((sum, agent) => sum + agent.activeTasks, 0);
+  const waitingCount = agents.reduce((sum, agent) => sum + agent.waitingTasks, 0);
   const previousTaskCount = Number(previousAgentStatus?.taskCount || 0);
+
+  // Per-agent completion: an agent whose active tasks dropped to zero has
+  // finished its work, even if other agents are still running.
+  const currentCounts = new Map(agents.map((agent) => [agent.key, agent.activeTasks]));
+  previousAgentCounts.forEach((previousActive, key) => {
+    const currentActive = currentCounts.get(key) || 0;
+    if (previousActive > 0 && currentActive === 0) {
+      recentCompletions.push({
+        key,
+        name: previousAgentNames.get(key) || key,
+        completedAt: sampledAt,
+        previousActiveTasks: previousActive
+      });
+    }
+  });
+  previousAgentCounts = currentCounts;
+  previousAgentNames = new Map(agents.map((agent) => [agent.key, agent.name]));
+  recentCompletions = recentCompletions
+    .filter((completion) => sampledAt - completion.completedAt <= AGENT_COMPLETION_VISIBLE_MS);
 
   if (previousAgentStatus && previousTaskCount > 0 && taskCount === 0) {
     lastAgentCompletion = {
@@ -141,19 +176,23 @@ async function sampleAgentStatus() {
   const status = {
     available: true,
     taskCount,
+    waitingCount,
     agentCount: agents.length,
     agents,
     sampledAt,
     activityWindowSeconds: CODEX_ACTIVITY_WINDOW_SECONDS,
     stateFilePath: getAgentStateFilePath(),
-    completion: recentCompletion
+    completion: recentCompletion,
+    completions: recentCompletions.slice()
   };
 
   debugLog('agent-status', JSON.stringify({
     taskCount: status.taskCount,
+    waitingCount: status.waitingCount,
     agents: status.agents.map((agent) => ({
       name: agent.name,
       activeTasks: agent.activeTasks,
+      waitingTasks: agent.waitingTasks,
       sources: agent.sources
     }))
   }));

@@ -10,14 +10,16 @@ app.disableHardwareAcceleration();
 
 const fakeStatus = {
   taskCount: 3,
+  waitingCount: 1,
   sampledAt: Date.now(),
   agents: [
     {
       key: 'kimi-code',
       name: 'Kimi Code',
       activeTasks: 2,
+      waitingTasks: 1,
       tasks: [
-        { id: 't1', title: '基于agent-desktop-pet，重构一个桌宠系统', detail: '/Users/moonshot/打满额度 · pid 33237 · cpu 9.8%' },
+        { id: 't1', title: '基于agent-desktop-pet，重构一个桌宠系统', detail: '/Users/moonshot/打满额度 · pid 33237 · cpu 9.8%', waiting: true },
         { id: 't2', title: '翻译 landing page 到中文', detail: '/Users/moonshot/content-i18n · pid 40120 · cpu 3.2%' }
       ],
       idleTasks: [

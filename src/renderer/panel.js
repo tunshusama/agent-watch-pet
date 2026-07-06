@@ -6,11 +6,19 @@ const footer = document.getElementById('footer');
 
 function createTaskCard(task) {
   const card = document.createElement('div');
-  card.className = 'task';
+  card.className = task.waiting ? 'task waiting' : 'task';
 
   const title = document.createElement('div');
   title.className = 'title';
   title.textContent = task.title || '(untitled)';
+
+  if (task.waiting) {
+    const tag = document.createElement('span');
+    tag.className = 'tag-waiting';
+    tag.textContent = '等待确认';
+    title.prepend(tag);
+  }
+
   card.appendChild(title);
 
   if (task.detail) {
@@ -26,10 +34,11 @@ function createTaskCard(task) {
 function render(status) {
   const agents = Array.isArray(status?.agents) ? status.agents : [];
   const taskCount = Number(status?.taskCount || 0);
+  const waitingCount = Number(status?.waitingCount || 0);
 
-  summary.textContent = taskCount > 0
-    ? `· ${taskCount} 个任务进行中`
-    : '· 空闲';
+  summary.textContent = waitingCount > 0
+    ? `· ${waitingCount} 个等待确认`
+    : (taskCount > 0 ? `· ${taskCount} 个任务进行中` : '· 空闲');
 
   content.replaceChildren();
 
